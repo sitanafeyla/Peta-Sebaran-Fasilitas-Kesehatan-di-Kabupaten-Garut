@@ -1,0 +1,1369 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/filter.css">
+<link rel="stylesheet" href="css/nouislider.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>PETA SEBARAN FASILITAS KESEHATAN DI KABUPATEN GARUT</title>
+    </head>
+    <body>
+<marquee behavior="scroll" direction="left" scrollamount="6" style="color: #6495ED; font-weight: bold; font-size: 22px; background-color: rgba(255, 255, 255, 0.85); padding: 12px 0px; position: absolute; top: 0; left: 0; z-index: 1000; width: 100%; border-bottom: 1px solid #ccc; box-shadow: 0px 2px 5px rgba(0,0,0,0.1);">
+            PETA SEBARAN FASILITAS KESEHATAN DI KABUPATEN GARUT - SITA NAFEYLA PUTRI ZAHRA (11231010000037) - PEMINATAN EPIDEMIOLOGI
+        </marquee>
+
+        <div id="map">
+        </div>        
+<audio controls loop style="position:absolute;bottom:50px;left:30px;z-index:9999;">
+    <source src="audio/backsound.mp3" type="audio/mpeg">
+</audio>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="js/tailDT.js"></script>
+<script src="js/nouislider.min.js"></script>
+<script src="js/wNumb.js"></script>
+        <script src="data/BatasKec_Garut_1.js"></script>
+        <script src="data/RumahSakitRefactored_2.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-7.744476896983152,107.20170922878911],[-6.905877917025834,108.8306038874582]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var title = new L.Control({'position':'bottomleft'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>PETA SEBARAN FASILITAS KESEHATAN DI KABUPATEN GARUT</h2>';
+        };
+        title.addTo(map);
+        var abstract = new L.Control({'position':'topright'});
+        abstract.onAdd = function (map) {
+            this._div = L.DomUtil.create('div',
+            'leaflet-control abstract');
+            this._div.id = 'abstract'
+                this._div.setAttribute("onmouseenter", "abstract.show()");
+                this._div.setAttribute("onmouseleave", "abstract.hide()");
+                this.hide();
+                return this._div;
+            };
+            abstract.hide = function () {
+                this._div.classList.remove("abstractUncollapsed");
+                this._div.classList.add("abstract");
+                this._div.innerHTML = 'i'
+            }
+            abstract.show = function () {
+                this._div.classList.remove("abstract");
+                this._div.classList.add("abstractUncollapsed");
+                this._div.innerHTML = 'Peta ini menyajikan informasi sebaran fasilitas kesehatan (faskes) di Kabupaten Garut yang dapat dieksplorasi secara interaktif. Klik setiap ikon faskes untuk melihat informasi lokasi dan dokumentasi yang tersedia.<br /><br />Sumber Data:<br />- Google Maps (Lokasi Faskes)<br />- Peta Rupa Bumi Indonesia (Batas Kecamatan) - Badan Informasi Geospasial<br /><br />Dibuat oleh:<br />Sita Nafeyla Putri Zahra<br />NIM : 11231010000037<br />Peminatan Epidemiologi<br />Program Studi Kesehatan Masyarakat<br />Fakultas Ilmu Kesehatan<br />UIN Syarif Hidayatullah Jakarta<br /><br />Petunjuk penggunaan:<br />- Klik ikon faskes untuk melihat informasi lokasi.<br />- Gunakan fitur Search untuk mencari nama faskes.<br />- Gunakan Measure untuk mengukur jarak dan luas.<br />- Gunakan tombol Layer untuk mengaktifkan atau menonaktifkan layer peta.';
+        };
+        abstract.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_GoogleSatellite_0');
+        map.getPane('pane_GoogleSatellite_0').style.zIndex = 400;
+        var layer_GoogleSatellite_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleSatellite_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+        });
+        layer_GoogleSatellite_0;
+        map.addLayer(layer_GoogleSatellite_0);
+        function pop_BatasKec_Garut_1(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">WADMKC</th>\
+                        <td>' + (feature.properties['WADMKC'] !== null ? autolinker.link(String(feature.properties['WADMKC']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Jml_Pend</th>\
+                        <td>' + (feature.properties['Jml_Pend'] !== null ? autolinker.link(String(feature.properties['Jml_Pend']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kpd_Pend</th>\
+                        <td>' + (feature.properties['Kpd_Pend'] !== null ? autolinker.link(String(feature.properties['Kpd_Pend']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Luas_Ha</th>\
+                        <td>' + (feature.properties['Luas_Ha'] !== null ? autolinker.link(String(feature.properties['Luas_Ha']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BatasKec_Garut_1_0(feature) {
+            switch(String(feature.properties['WADMKC'])) {
+                case 'Banjarwangi':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(211,225,121,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Banyuresmi':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(231,138,137,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bayongbong':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(220,16,183,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bl. Limbangan':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,58,125,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bungbulang':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(209,118,167,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Caringin':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(224,23,214,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cibalong':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(130,236,157,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cibatu':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(100,146,231,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cibiuk':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(212,100,52,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cigedug':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(119,214,41,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cihurip':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(114,222,127,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cikajang':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(23,41,236,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cikelet':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(162,45,201,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cilawu':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(202,104,84,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cisewu':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(173,92,224,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cisompet':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(233,173,128,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cisurupan':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(239,38,62,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Garut Kota':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(126,120,206,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kadungora':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(237,44,92,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Karangpawitan':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(56,213,116,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Karangtengah':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(230,170,17,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kersamanah':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(26,206,122,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Leles':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(31,191,206,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Leuwigoong':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(53,210,158,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Malangbong':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(163,222,80,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mekarmukti':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(166,121,215,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pakenjeng':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(113,89,210,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pameungpeuk':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(66,134,201,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pamulihan':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(95,216,192,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pangatikan':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(97,217,45,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pasirwangi':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(76,190,222,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Peundeuy':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(151,200,28,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Samarang':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(64,231,58,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Selaawi':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(230,185,121,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Singajaya':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(212,17,234,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sucinaraja':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(233,219,127,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sukaresmi':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(55,157,216,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sukawening':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(117,72,207,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Talegong':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(201,16,139,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tarogong Kaler':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(228,228,73,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tarogong Kidul':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(57,218,210,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wanaraja':
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(110,131,207,1.0)',
+                interactive: true,
+            }
+                    break;
+                default:
+                    return {
+                pane: 'pane_BatasKec_Garut_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(65,204,37,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_BatasKec_Garut_1');
+        map.getPane('pane_BatasKec_Garut_1').style.zIndex = 401;
+        map.getPane('pane_BatasKec_Garut_1').style['mix-blend-mode'] = 'normal';
+        var layer_BatasKec_Garut_1 = new L.geoJson(json_BatasKec_Garut_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BatasKec_Garut_1',
+            layerName: 'layer_BatasKec_Garut_1',
+            pane: 'pane_BatasKec_Garut_1',
+            onEachFeature: pop_BatasKec_Garut_1,
+            style: style_BatasKec_Garut_1_0,
+        });
+        bounds_group.addLayer(layer_BatasKec_Garut_1);
+        map.addLayer(layer_BatasKec_Garut_1);
+        function pop_RumahSakitRefactored_2(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">id</th>\
+                        <td>' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Nama_RS</th>\
+                        <td>' + (feature.properties['Nama_RS'] !== null ? autolinker.link(String(feature.properties['Nama_RS']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Alamat</th>\
+                        <td>' + (feature.properties['Alamat'] !== null ? autolinker.link(String(feature.properties['Alamat']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">No. Telp</th>\
+                        <td>' + (feature.properties['No. Telp'] !== null ? autolinker.link(String(feature.properties['No. Telp']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Jam Buka</th>\
+                        <td>' + (feature.properties['Jam Buka'] !== null ? autolinker.link(String(feature.properties['Jam Buka']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Foto</th>\
+                        <td>' + (feature.properties['Foto'] !== null ? '<img src="images/' + String(feature.properties['Foto']).replace(/[\\/:]/g, '_').trim().replace(/'/g, '\'').replace(/"/g, '&quot;') + '">' : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RumahSakitRefactored_2_0(feature) {
+            switch(String(feature.properties['Nama_RS'])) {
+                case 'RS Intan Husada Garut':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'RS Medina':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'RS TK IV Guntur Garut':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'RSU Malangbong':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'RSU Nurhayati':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'RSU Nurhayati Cikajang':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'RSUD dr. Slamet Garut':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'RSUD Limbangan Garut':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'RSUD Pameungpeuk Garut':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'UPTD Puskesmas Cikelet':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'UPTD Puskesmas Cisewu':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'UPTD Puskesmas DTP Bungbulang':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'UPTD Puskesmas Leuwigoong':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'UPTD Puskesmas Mekarmukti':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'UPTD Puskesmas Pamulihan':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+                case 'UPTD Puskesmas Samarang':
+                    return {
+                pane: 'pane_RumahSakitRefactored_2',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/RumahSakitRefactored_2.svg',
+            iconSize: [22.799999999999997, 22.799999999999997]
+        }),
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_RumahSakitRefactored_2');
+        map.getPane('pane_RumahSakitRefactored_2').style.zIndex = 402;
+        map.getPane('pane_RumahSakitRefactored_2').style['mix-blend-mode'] = 'normal';
+        var layer_RumahSakitRefactored_2 = new L.geoJson(json_RumahSakitRefactored_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RumahSakitRefactored_2',
+            layerName: 'layer_RumahSakitRefactored_2',
+            pane: 'pane_RumahSakitRefactored_2',
+            onEachFeature: pop_RumahSakitRefactored_2,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.marker(latlng, style_RumahSakitRefactored_2_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_RumahSakitRefactored_2);
+        map.addLayer(layer_RumahSakitRefactored_2);
+        const url = {"Nominatim OSM": "https://nominatim.openstreetmap.org/search?format=geojson&addressdetails=1&",
+        "France BAN": "https://api-adresse.data.gouv.fr/search/?"}
+        var photonControl = L.control.photon({
+            url: url["Nominatim OSM"],
+            feedbackLabel: '',
+            position: 'topleft',
+            includePosition: true,
+            initial: true,
+            // resultsHandler: myHandler,
+        }).addTo(map);
+        photonControl._container.childNodes[0].style.borderRadius="10px"
+        // Create a variable to store the geoJSON data
+        var x = null;
+        // Create a variable to store the marker
+        var marker = null;
+        // Add an event listener to the Photon control to create a marker from the returned geoJSON data
+        var z = null;
+        photonControl.on('selected', function(e) {
+            console.log(photonControl.search.resultsContainer);
+            if (x != null) {
+                map.removeLayer(obj3.marker);
+                map.removeLayer(x);
+            }
+            obj2.gcd = e.choice;
+            x = L.geoJSON(obj2.gcd).addTo(map);
+            var label = typeof obj2.gcd.properties.label === 'undefined' ? obj2.gcd.properties.display_name : obj2.gcd.properties.label;
+            obj3.marker = L.marker(x.getLayers()[0].getLatLng()).bindPopup(label).addTo(map);
+            map.setView(x.getLayers()[0].getLatLng(), 17);
+            z = typeof e.choice.properties.label === 'undefined'? e.choice.properties.display_name : e.choice.properties.label;
+            console.log(e);
+            e.target.input.value = z;
+        });
+        var search = document.getElementsByClassName("leaflet-photon leaflet-control")[0];
+        search.classList.add("leaflet-control-search")
+        search.style.display = "flex";
+        search.style.backgroundColor="rgba(255,255,255,0.5)" 
+
+        // Create the new button element
+        var button = document.createElement("div");
+        button.id = "gcd-button-control";
+        button.className = "gcd-gl-btn fa fa-search search-button";
+
+        // Insert the button at the beginning of the search control
+        search.insertBefore(button, search.firstChild);
+        last = search.lastChild;
+        last.style.display = "none";
+        button.addEventListener("click", function (e) {
+            if (last.style.display === "none") {
+                last.style.display = "block";
+            } else {
+                last.style.display = "none";
+            }
+        });
+        var overlaysTree = [
+            {label: 'Rumah Sakit (Refactored)<br /><table><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_RSIntanHusadaGarut0.png" /></td><td>RS Intan Husada Garut</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_RSMedina1.png" /></td><td>RS Medina</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_RSTKIVGunturGarut2.png" /></td><td>RS TK IV Guntur Garut</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_RSUMalangbong3.png" /></td><td>RSU Malangbong</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_RSUNurhayati4.png" /></td><td>RSU Nurhayati</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_RSUNurhayatiCikajang5.png" /></td><td>RSU Nurhayati Cikajang</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_RSUDdrSlametGarut6.png" /></td><td>RSUD dr. Slamet Garut</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_RSUDLimbanganGarut7.png" /></td><td>RSUD Limbangan Garut</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_RSUDPameungpeukGarut8.png" /></td><td>RSUD Pameungpeuk Garut</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_UPTDPuskesmasCikelet9.png" /></td><td>UPTD Puskesmas Cikelet</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_UPTDPuskesmasCisewu10.png" /></td><td>UPTD Puskesmas Cisewu</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_UPTDPuskesmasDTPBungbulang11.png" /></td><td>UPTD Puskesmas DTP Bungbulang</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_UPTDPuskesmasLeuwigoong12.png" /></td><td>UPTD Puskesmas Leuwigoong</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_UPTDPuskesmasMekarmukti13.png" /></td><td>UPTD Puskesmas Mekarmukti</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_UPTDPuskesmasPamulihan14.png" /></td><td>UPTD Puskesmas Pamulihan</td></tr><tr><td style="text-align: center;"><img src="legend/RumahSakitRefactored_2_UPTDPuskesmasSamarang15.png" /></td><td>UPTD Puskesmas Samarang</td></tr></table>', layer: layer_RumahSakitRefactored_2},
+            {label: 'Batas Kec_Garut<br /><table><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Banjarwangi0.png" /></td><td>Banjarwangi</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Banyuresmi1.png" /></td><td>Banyuresmi</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Bayongbong2.png" /></td><td>Bayongbong</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_BlLimbangan3.png" /></td><td>Bl. Limbangan</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Bungbulang4.png" /></td><td>Bungbulang</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Caringin5.png" /></td><td>Caringin</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cibalong6.png" /></td><td>Cibalong</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cibatu7.png" /></td><td>Cibatu</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cibiuk8.png" /></td><td>Cibiuk</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cigedug9.png" /></td><td>Cigedug</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cihurip10.png" /></td><td>Cihurip</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cikajang11.png" /></td><td>Cikajang</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cikelet12.png" /></td><td>Cikelet</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cilawu13.png" /></td><td>Cilawu</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cisewu14.png" /></td><td>Cisewu</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cisompet15.png" /></td><td>Cisompet</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Cisurupan16.png" /></td><td>Cisurupan</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_GarutKota17.png" /></td><td>Garut Kota</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Kadungora18.png" /></td><td>Kadungora</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Karangpawitan19.png" /></td><td>Karangpawitan</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Karangtengah20.png" /></td><td>Karangtengah</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Kersamanah21.png" /></td><td>Kersamanah</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Leles22.png" /></td><td>Leles</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Leuwigoong23.png" /></td><td>Leuwigoong</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Malangbong24.png" /></td><td>Malangbong</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Mekarmukti25.png" /></td><td>Mekarmukti</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Pakenjeng26.png" /></td><td>Pakenjeng</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Pameungpeuk27.png" /></td><td>Pameungpeuk</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Pamulihan28.png" /></td><td>Pamulihan</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Pangatikan29.png" /></td><td>Pangatikan</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Pasirwangi30.png" /></td><td>Pasirwangi</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Peundeuy31.png" /></td><td>Peundeuy</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Samarang32.png" /></td><td>Samarang</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Selaawi33.png" /></td><td>Selaawi</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Singajaya34.png" /></td><td>Singajaya</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Sucinaraja35.png" /></td><td>Sucinaraja</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Sukaresmi36.png" /></td><td>Sukaresmi</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Sukawening37.png" /></td><td>Sukawening</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Talegong38.png" /></td><td>Talegong</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_TarogongKaler39.png" /></td><td>Tarogong Kaler</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_TarogongKidul40.png" /></td><td>Tarogong Kidul</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_Wanaraja41.png" /></td><td>Wanaraja</td></tr><tr><td style="text-align: center;"><img src="legend/BatasKec_Garut_1_42.png" /></td><td></td></tr></table>', layer: layer_BatasKec_Garut_1},
+            {label: "Google Satellite", layer: layer_GoogleSatellite_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        setBounds();
+        var i = 0;
+        layer_BatasKec_Garut_1.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['WADMKC'] !== null?String('<div style="color: #323232; font-size: 10pt; font-family: \'Open Sans\', sans-serif;">' + layer.feature.properties['WADMKC']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_BatasKec_Garut_1'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        var mapDiv = document.getElementById('map');
+        var row = document.createElement('div');
+        row.className="row";
+        row.id="all";
+        row.style.height = "100%";
+        var col1 = document.createElement('div');
+        col1.className="col9";
+        col1.id = "mapWindow";
+        col1.style.height = "99%";
+        col1.style.width = "80%";
+        col1.style.display = "inline-block";
+        var col2 = document.createElement('div');
+        col2.className="col3";
+        col2.id = "menu";
+        col2.style.display = "inline-block";
+        mapDiv.parentNode.insertBefore(row, mapDiv);
+        document.getElementById("all").appendChild(col1);
+        document.getElementById("all").appendChild(col2);
+        col1.appendChild(mapDiv)
+        var Filters = {"Kpd_Pend": "real"};
+        function filterFunc() {
+          map.eachLayer(function(lyr){
+          if ("options" in lyr && "dataVar" in lyr["options"]){
+            features = this[lyr["options"]["dataVar"]].features.slice(0);
+            try{
+              for (key in Filters){
+                keyS = key.replace(/[^a-zA-Z0-9_]/g, "")
+                if (Filters[key] == "str" || Filters[key] == "bool"){
+                  var selection = [];
+                  var options = document.getElementById("sel_" + keyS).options
+                  for (var i=0; i < options.length; i++) {
+                    if (options[i].selected) selection.push(options[i].value);
+                  }
+                    try{
+                      if (key in features[0].properties){
+                        for (i = features.length - 1;
+                          i >= 0; --i){
+                          if (selection.indexOf(
+                          features[i].properties[key])<0
+                          && selection.length>0) {
+                          features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                  }
+                }
+                if (Filters[key] == "int"){
+                  sliderVals =  document.getElementById(
+                    "div_" + keyS).noUiSlider.get();
+                  try{
+                    if (key in features[0].properties){
+                    for (i = features.length - 1; i >= 0; --i){
+                      if (parseInt(features[i].properties[key])
+                          < sliderVals[0]
+                          || parseInt(features[i].properties[key])
+                          > sliderVals[1]){
+                            features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                    }
+                  }
+                if (Filters[key] == "real"){
+                  sliderVals =  document.getElementById(
+                    "div_" + keyS).noUiSlider.get();
+                  try{
+                    if (key in features[0].properties){
+                    for (i = features.length - 1; i >= 0; --i){
+                      if (features[i].properties[key]
+                          < sliderVals[0]
+                          || features[i].properties[key]
+                          > sliderVals[1]){
+                            features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                    }
+                  }
+                if (Filters[key] == "date"
+                  || Filters[key] == "datetime"
+                  || Filters[key] == "time"){
+                  try{
+                    if (key in features[0].properties){
+                      HTMLkey = key.replace(/[&\/\\#,+()$~%.'":*?<>{} ]/g, '');
+                      startdate = document.getElementById("dat_" +
+                        HTMLkey + "_date1").value.replace(" ", "T");
+                      enddate = document.getElementById("dat_" +
+                        HTMLkey + "_date2").value.replace(" ", "T");
+                      for (i = features.length - 1; i >= 0; --i){
+                        if (features[i].properties[key] < startdate
+                          || features[i].properties[key] > enddate){
+                          features.splice(i,1);
+                        }
+                      }
+                    }
+                  } catch(err){
+                  }
+                }
+              }
+            } catch(err){
+            }
+          this[lyr["options"]["layerName"]].clearLayers();
+          this[lyr["options"]["layerName"]].addData(features);
+        var i = 0;
+        layer_BatasKec_Garut_1.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['WADMKC'] !== null?String('<div style="color: #323232; font-size: 10pt; font-family: \'Open Sans\', sans-serif;">' + layer.feature.properties['WADMKC']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_BatasKec_Garut_1'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+          }
+          })
+        }
+            document.getElementById("menu").appendChild(
+                document.createElement("div"));
+            var div_Kpd_Pend = document.createElement("div");
+            div_Kpd_Pend.id = "div_Kpd_Pend";
+            div_Kpd_Pend.className = "slider";
+            document.getElementById("menu").appendChild(div_Kpd_Pend);
+            var lab_Kpd_Pend = document.createElement('div');
+            lab_Kpd_Pend.innerHTML  = 'Kpd_Pend: <span id="val_Kpd_Pend"></span>';
+            lab_Kpd_Pend.className = 'filterlabel';
+            document.getElementById("menu").appendChild(lab_Kpd_Pend);
+            var reset_Kpd_Pend = document.createElement('div');
+            reset_Kpd_Pend.innerHTML = 'clear filter';
+            reset_Kpd_Pend.className = 'filterlabel';
+            lab_Kpd_Pend.className = 'filterlabel';
+            reset_Kpd_Pend.onclick = function() {
+                sel_Kpd_Pend.noUiSlider.reset();
+            };
+            document.getElementById("menu").appendChild(reset_Kpd_Pend);
+            var sel_Kpd_Pend = document.getElementById('div_Kpd_Pend');
+            noUiSlider.create(sel_Kpd_Pend, {
+                connect: true,
+                start: [146.33, 6168.09],
+                range: {
+                min: 146.33,
+                max: 6168.09
+                }
+            });
+            sel_Kpd_Pend.noUiSlider.on('update', function (values) {
+            val_Kpd_Pend = document.getElementById('val_Kpd_Pend');
+            val_Kpd_Pend.innerHTML = values.join(' - ');
+                filterFunc()
+            });
+        resetLabels([layer_BatasKec_Garut_1]);
+        map.on("zoomend", function(){
+            resetLabels([layer_BatasKec_Garut_1]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_BatasKec_Garut_1]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_BatasKec_Garut_1]);
+        });
+        </script>        
+    </body>
+</html>
